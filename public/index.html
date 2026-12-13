@@ -49,7 +49,7 @@
     font: inherit;
   }
 
-  input[type="number"] { width: 3.6rem; }
+  input[type="number"] { width: 4.25rem; }
   input[type="text"] { width: 8rem; }
   button { cursor: pointer; }
   button:hover { background: #f0f1f4; }
@@ -65,21 +65,39 @@
     container-type: size;
   }
 
-  pre {
+  .drawing {
     --fit-width: 100cqw;
     --fit-height: 100cqh;
-    margin: 0;
+    position: relative;
     font: min(calc(var(--fit-width) / var(--columns)),
               calc(var(--fit-height) / var(--rows))) / 1 "Maze Square", monospace;
     font-variant-ligatures: none;
   }
+
+  .drawing svg {
+    display: block;
+    width: calc(var(--columns) * 1em);
+    height: calc(var(--rows) * 1em);
+  }
+
+  .drawing text { font-size: 1px; }
+
+  pre {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    color: transparent;
+    font: inherit;
+  }
+
+  pre::selection { color: #fff; background: #305fbc; }
 
   @media print {
     @page { margin: 10mm; }
     body, main { display: block; height: auto; padding: 0; }
     header { display: none; }
     main { container-type: normal; }
-    pre {
+    .drawing {
       --fit-width: 99.5vw;
       --fit-height: 99vh;
       width: max-content;
@@ -94,8 +112,8 @@
   <h1>Unicode Maze</h1>
   <a class="source" href="https://github.com/pcarrier/maze" aria-label="Source on GitHub">GitHub</a>
   <form>
-    <label>Width <input name="width" type="number" min="1" max="60" value="40" required></label>
-    <label>Height <input name="height" type="number" min="1" max="60" value="30" required></label>
+    <label>Width <input name="width" type="number" min="1" max="256" value="40" required></label>
+    <label>Height <input name="height" type="number" min="1" max="256" value="30" required></label>
     <label>Difficulty <select name="difficulty">
       <option value="easy">Easy</option>
       <option value="medium" selected>Medium</option>
@@ -108,7 +126,15 @@
     <button id="print" type="button">Print</button>
   </form>
 </header>
-<main><pre id="maze" role="img" aria-label="Unicode maze with arrows at the entrance and exit"></pre></main>
+<main>
+  <div class="drawing">
+    <svg aria-hidden="true">
+      <path id="walls" transform="translate(.5 .5)" fill="none" stroke="currentColor" stroke-width=".11" stroke-linecap="square"/>
+      <text id="marks" fill="currentColor"></text>
+    </svg>
+    <pre id="maze" role="img" aria-label="Unicode maze with arrows at the entrance and exit"></pre>
+  </div>
+</main>
 
 <script>
   const [N, E, S, W] = [1, 2, 4, 8];
@@ -215,11 +241,36 @@
       }
     }
 
-    return rows.map(row => row.join("")).join("\n");
+    return {walls, rows};
+  }
+
+  function wallPath(walls) {
+    const strokes = [];
+    for (let y = 0; y < walls.length; y++) {
+      for (let x = 0; x < walls[y].length; x++) {
+        const mask = walls[y][x];
+        // Draw each straight run once so there are no joins between glyphs.
+        if ((mask & E) && !(mask & W)) {
+          let end = x + 1;
+          while (walls[y][end] & E) end++;
+          strokes.push(`M${x},${y}H${end}`);
+        }
+        if ((mask & S) && !(mask & N)) {
+          let end = y + 1;
+          while (walls[end][x] & S) end++;
+          strokes.push(`M${x},${y}V${end}`);
+        }
+      }
+    }
+    return strokes.join("");
   }
 
   const form = document.querySelector("form");
   const {width, height, difficulty, seed} = form.elements;
+  const drawing = document.querySelector(".drawing");
+  const picture = drawing.querySelector("svg");
+  const wallLayer = picture.querySelector("#walls");
+  const markLayer = picture.querySelector("#marks");
   const maze = document.querySelector("#maze");
   const solve = document.querySelector("#solve");
   const random = document.querySelector("#random");
@@ -228,7 +279,22 @@
   let solved = false;
 
   function render() {
-    maze.textContent = draw(puzzle, solved);
+    const {walls, rows} = draw(puzzle, solved);
+    wallLayer.setAttribute("d", wallPath(walls));
+    const markX = [];
+    const markY = [];
+    const marks = [];
+    rows.forEach((row, y) => row.forEach((glyph, x) => {
+      if (glyph === "→" || glyph === "·") {
+        markX.push(x);
+        markY.push(y + .8); // The square font's baseline sits .8 em below the top of each cell.
+        marks.push(glyph);
+      }
+    }));
+    markLayer.setAttribute("x", markX.join(" "));
+    markLayer.setAttribute("y", markY.join(" "));
+    markLayer.textContent = marks.join("");
+    maze.textContent = rows.map(row => row.join("")).join("\n");
     maze.setAttribute("aria-label", `${puzzle.width} by ${puzzle.height} Unicode maze with arrows at the entrance and exit${solved ? ", with solution" : ""}`);
     solve.textContent = solved ? "Hide solution" : "Show solution";
   }
@@ -244,8 +310,11 @@
     candidates.sort((a, b) => a.score - b.score);
     puzzle = candidates[2 * difficulty.selectedIndex].maze;
     solved = false;
-    maze.style.setProperty("--columns", 2 * puzzle.width + 1);
-    maze.style.setProperty("--rows", 2 * puzzle.height + 1);
+    const columns = 2 * puzzle.width + 1;
+    const rows = 2 * puzzle.height + 1;
+    drawing.style.setProperty("--columns", columns);
+    drawing.style.setProperty("--rows", rows);
+    picture.setAttribute("viewBox", `0 0 ${columns} ${rows}`);
     render();
 
     if (url.protocol === "http:" || url.protocol === "https:") {
