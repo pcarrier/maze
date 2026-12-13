@@ -35,6 +35,7 @@
   }
 
   h1 { margin: 0; font-size: 1.25rem; }
+  .source { color: #414a59; font-size: .875rem; text-underline-offset: .15em; }
   form { gap: .5rem; }
   label { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; }
 
@@ -52,7 +53,7 @@
   input[type="text"] { width: 8rem; }
   button { cursor: pointer; }
   button:hover { background: #f0f1f4; }
-  :is(button, input, select):focus-visible { outline: 2px solid #305fbc; outline-offset: 2px; }
+  :is(a, button, input, select):focus-visible { outline: 2px solid #305fbc; outline-offset: 2px; }
   .primary { color: #fff; background: #212735; border-color: #212735; }
   .primary:hover { background: #394255; }
 
@@ -91,6 +92,7 @@
 
 <header>
   <h1>Unicode Maze</h1>
+  <a class="source" href="https://github.com/pcarrier/maze" aria-label="Source on GitHub">GitHub</a>
   <form>
     <label>Width <input name="width" type="number" min="1" max="60" value="40" required></label>
     <label>Height <input name="height" type="number" min="1" max="60" value="30" required></label>
