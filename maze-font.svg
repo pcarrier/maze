@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <font id="maze-square" horiz-adv-x="1000">
+      <font-face font-family="Maze Square" units-per-em="1000" ascent="800" descent="200"/>
+      <missing-glyph/>
+      <!-- Wall ends extend slightly past the cell so the strokes meet at fractional sizes. -->
+      <glyph unicode=" "/>
+      <glyph unicode="╵" d="M445 245H555V825H445Z"/>
+      <glyph unicode="╶" d="M445 245H1025V355H445Z"/>
+      <glyph unicode="└" d="M445 245H1025V355H555V825H445Z"/>
+      <glyph unicode="╷" d="M445 -225H555V355H445Z"/>
+      <glyph unicode="│" d="M445 -225H555V825H445Z"/>
+      <glyph unicode="┌" d="M445 -225H555V245H1025V355H445Z"/>
+      <glyph unicode="├" d="M445 -225H555V245H1025V355H555V825H445Z"/>
+      <glyph unicode="╴" d="M-25 245H555V355H-25Z"/>
+      <glyph unicode="┘" d="M-25 245H555V825H445V355H-25Z"/>
+      <glyph unicode="─" d="M-25 245H1025V355H-25Z"/>
+      <glyph unicode="┴" d="M-25 245H1025V355H555V825H445V355H-25Z"/>
+      <glyph unicode="┐" d="M-25 245H445V-225H555V355H-25Z"/>
+      <glyph unicode="┤" d="M-25 245H445V-225H555V825H445V355H-25Z"/>
+      <glyph unicode="┬" d="M-25 245H445V-225H555V245H1025V355H-25Z"/>
+      <glyph unicode="┼" d="M-25 245H445V-225H555V245H1025V355H555V825H445V355H-25Z"/>
+      <glyph unicode="→" d="M145 245H660L465 50L543 -28L870 300L543 628L465 550L660 355H145Z"/>
+      <glyph unicode="·" d="M585 300Q585 385 500 385Q415 385 415 300Q415 215 500 215Q585 215 585 300Z"/>
+    </font>
+  </defs>
+</svg>

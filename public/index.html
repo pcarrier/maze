@@ -5,6 +5,11 @@
 <title>Unicode Maze</title>
 <meta name="description" content="Generate, solve, and print a Unicode maze.">
 <style>
+  @font-face {
+    font-family: "Maze Square";
+    src: url("data:font/woff2;base64,d09GMgABAAAAAALEAAoAAAAABvQAAAJ5AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgSwKhDyCYQE2AiQDKAsoAAQgBYJcB4FYG0IFAK4KeDJ81AHKmDFhFZk2Vdgj/UDK4Pf338zBA3g+m+AVXDeBJZAlAsh/80WQ3XonSKKAEgjQSjIKPJO2/YeISeQasu0VSRAyqVkqLn42O7x8v9Aeuqaug0eZLveZtrCN1qA/jMQZRWqCjLxxvKmzRVZ3MYq1dlFE/PgRvEeo+qecoyktSYKjQd3xGXUapv/SWI0gJ77CWIz1AiABERJ9t3LNbxjqvzwquACUBDwIIEeNHgNGWBz4LYulen639dVa9unUe/f7fPc33v179/3dm3cvAFBapwBOgqShDatL1UH1DuEym0MairmQypYpR1c5ljo8Tsc6t3at89NXojzStcat1c6K9NIHaIaa5wDJ0i7hmQ/rFIpD+zWvcGufxzkVOoIL+QirY5F/dm7Txu0h374zLk672ws7e3eient39ua9erUTz7/s7NWmoDDXqzCDSfAhDx6QllI7UwmaR2KQ2Hp7hZTCAaIh6wKcW5D3jo31D1jgAWlIDI7baMGyX3V9+Z57q/yt/x1V/gHgd+/FuH9tgfXbyqeWTQAkAQAIjxn1GKrfc0CG5bmmeAakSnw3znMEhHkQAAgGmueu1Ca5YT8o2LmDUkgoqIQVBzW3BsbG2yYxnaCYbgQFn8VBqdjGoFLqbFCLuU3bUF1rjm74IWjs22JwFF2EMhDCmYy9axzDM6kxaxy1gTFjjwMR9V5qWqhNYLZXjKcsfcvQ/Vy9TKXm5XN77bPFLjsZVcpV3vGZZG4dBgYlFTVttNNBJ11000MvffQzwIQpM/u7c0slCfm+ahecztvY2kKwk+guPduCtXG0EfFmTkc2sTa5WIMyr3It8tkA") format("woff2");
+  }
+
   * { box-sizing: border-box; }
 
   body {
@@ -63,8 +68,8 @@
     --fit-width: 100cqw;
     --fit-height: 100cqh;
     margin: 0;
-    font: min(calc(var(--fit-width) / var(--columns) / .625),
-              calc(var(--fit-height) / var(--rows))) / 1 Menlo, "DejaVu Sans Mono", monospace;
+    font: min(calc(var(--fit-width) / var(--columns)),
+              calc(var(--fit-height) / var(--rows))) / 1 "Maze Square", monospace;
     font-variant-ligatures: none;
   }
 
@@ -74,7 +79,7 @@
     header { display: none; }
     main { container-type: normal; }
     pre {
-      --fit-width: 100vw;
+      --fit-width: 99.5vw;
       --fit-height: 99vh;
       width: max-content;
       margin-inline: auto;

@@ -6,4 +6,6 @@ Choose a width and height from 1 to 60 cells. Difficulty changes how many wrong 
 
 Enter at the left arrow and exit at the right arrow. The print button prints the maze as shown, including the solution if it is visible.
 
+The page embeds Maze Square, a WOFF2 font built from `maze-font.svg`. Each character takes up one square cell.
+
 Deploy with `xmit maze.xmit.dev public`.
