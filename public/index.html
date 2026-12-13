@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unicode Maze</title>
+<meta name="description" content="Generate, solve, and print a Unicode maze.">
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    margin: 0;
+    color: #16181d;
+    background: #fff;
+    font: 1rem system-ui, sans-serif;
+  }
+
+  header, form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+  }
+
+  header {
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #e0e2e6;
+  }
+
+  h1 { margin: 0; font-size: 1.25rem; }
+  form { gap: .5rem; }
+  label { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; }
+
+  input, select, button {
+    min-height: 2.25rem;
+    padding: .3rem .65rem;
+    border: 1px solid #b4bac4;
+    border-radius: .3rem;
+    color: inherit;
+    background: #fff;
+    font: inherit;
+  }
+
+  input[type="number"] { width: 3.6rem; }
+  input[type="text"] { width: 8rem; }
+  button { cursor: pointer; }
+  button:hover { background: #f0f1f4; }
+  :is(button, input, select):focus-visible { outline: 2px solid #305fbc; outline-offset: 2px; }
+  .primary { color: #fff; background: #212735; border-color: #212735; }
+  .primary:hover { background: #394255; }
+
+  main {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: .5rem;
+    container-type: size;
+  }
+
+  pre {
+    --fit-width: 100cqw;
+    --fit-height: 100cqh;
+    margin: 0;
+    font: min(calc(var(--fit-width) / var(--columns) / .625),
+              calc(var(--fit-height) / var(--rows))) / 1 Menlo, "DejaVu Sans Mono", monospace;
+    font-variant-ligatures: none;
+  }
+
+  @media print {
+    @page { margin: 10mm; }
+    body, main { display: block; height: auto; padding: 0; }
+    header { display: none; }
+    main { container-type: normal; }
+    pre {
+      --fit-width: 100vw;
+      --fit-height: 99vh;
+      width: max-content;
+      margin-inline: auto;
+      break-inside: avoid;
+      color: #000;
+    }
+  }
+</style>
+
+<header>
+  <h1>Unicode Maze</h1>
+  <form>
+    <label>Width <input name="width" type="number" min="1" max="60" value="40" required></label>
+    <label>Height <input name="height" type="number" min="1" max="60" value="30" required></label>
+    <label>Difficulty <select name="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select></label>
+    <label>Seed <input name="seed" type="text" maxlength="80" placeholder="Random" spellcheck="false"></label>
+    <button class="primary" type="submit">Generate</button>
+    <button id="random" type="submit">New maze</button>
+    <button id="solve" type="button" aria-controls="maze">Show solution</button>
+    <button id="print" type="button">Print</button>
+  </form>
+</header>
+<main><pre id="maze" role="img" aria-label="Unicode maze with arrows at the entrance and exit"></pre></main>
+
+<script>
+  const [N, E, S, W] = [1, 2, 4, 8];
+  const directions = [[0, -1, N, S], [1, 0, E, W], [0, 1, S, N], [-1, 0, W, E]];
+  const glyphs = " ╵╶└╷│┌├╴┘─┴┐┤┬┼";
+
+  function seededRandom(seed) {
+    let state = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
+    }
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function generate(width, height, random) {
+    const passages = new Uint8Array(width * height);
+    const parent = new Int32Array(passages.length).fill(-1);
+    const finish = passages.length - 1;
+    parent[0] = 0;
+
+    // Carve one passage to each unvisited cell. Backtrack once a cell has no unvisited neighbors.
+    let cell = 0;
+    while (true) {
+      const options = [];
+      for (const [dx, dy, outgoing, incoming] of directions) {
+        const x = cell % width + dx;
+        const y = Math.floor(cell / width) + dy;
+        const neighbor = y * width + x;
+        if (x >= 0 && x < width && y >= 0 && y < height && parent[neighbor] === -1) {
+          options.push([neighbor, outgoing, incoming]);
+        }
+      }
+
+      if (options.length === 0) {
+        if (cell === 0) break;
+        cell = parent[cell];
+        continue;
+      }
+
+      const [neighbor, outgoing, incoming] = options[Math.floor(random() * options.length)];
+      passages[cell] |= outgoing;
+      passages[neighbor] |= incoming;
+      parent[neighbor] = cell;
+      cell = neighbor;
+    }
+
+    passages[0] |= W;
+    passages[finish] |= E;
+    return {width, height, passages, parent};
+  }
+
+  function difficultyScore({passages, parent}) {
+    let length = 0;
+    let wrongTurns = 0;
+    for (let cell = parent.length - 1; ; cell = parent[cell]) {
+      const exits = directions.filter(([, , direction]) => passages[cell] & direction).length;
+      // Two exits continue the route, including the exterior arrows at its ends.
+      wrongTurns += exits - 2;
+      length++;
+      if (cell === 0) return wrongTurns * passages.length + length;
+    }
+  }
+
+  function draw({width, height, passages, parent}, solved) {
+    const walls = Array.from({length: 2 * height + 1}, () => new Uint8Array(2 * width + 1));
+
+    function horizontal(x, y) {
+      walls[y][x] |= E;
+      walls[y][x + 1] |= W | E;
+      walls[y][x + 2] |= W;
+    }
+
+    function vertical(x, y) {
+      walls[y][x] |= S;
+      walls[y + 1][x] |= N | S;
+      walls[y + 2][x] |= N;
+    }
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const open = passages[y * width + x];
+        if (!(open & N)) horizontal(2 * x, 2 * y);
+        if (!(open & W)) vertical(2 * x, 2 * y);
+        if (y === height - 1) horizontal(2 * x, 2 * y + 2);
+        if (x === width - 1 && !(open & E)) vertical(2 * x + 2, 2 * y);
+      }
+    }
+
+    const rows = walls.map(row => Array.from(row, mask => glyphs[mask]));
+    rows[1][0] = "→";
+    rows[2 * height - 1][2 * width] = "→";
+
+    if (solved) {
+      for (let cell = parent.length - 1; ; cell = parent[cell]) {
+        const x = cell % width;
+        const y = Math.floor(cell / width);
+        rows[2 * y + 1][2 * x + 1] = "·";
+        if (cell === 0) break;
+        const previous = parent[cell];
+        rows[y + Math.floor(previous / width) + 1][x + previous % width + 1] = "·";
+      }
+    }
+
+    return rows.map(row => row.join("")).join("\n");
+  }
+
+  const form = document.querySelector("form");
+  const {width, height, difficulty, seed} = form.elements;
+  const maze = document.querySelector("#maze");
+  const solve = document.querySelector("#solve");
+  const random = document.querySelector("#random");
+  const url = new URL(location.href);
+  let puzzle;
+  let solved = false;
+
+  function render() {
+    maze.textContent = draw(puzzle, solved);
+    maze.setAttribute("aria-label", `${puzzle.width} by ${puzzle.height} Unicode maze with arrows at the entrance and exit${solved ? ", with solution" : ""}`);
+    solve.textContent = solved ? "Hide solution" : "Show solution";
+  }
+
+  function newMaze(freshSeed) {
+    const suppliedSeed = freshSeed ? "" : seed.value.trim().slice(0, seed.maxLength).toWellFormed();
+    seed.value = suppliedSeed || crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+    const seeded = seededRandom(seed.value);
+    const candidates = Array.from({length: 5}, () => {
+      const maze = generate(width.valueAsNumber, height.valueAsNumber, seeded);
+      return {maze, score: difficultyScore(maze)};
+    });
+    candidates.sort((a, b) => a.score - b.score);
+    puzzle = candidates[2 * difficulty.selectedIndex].maze;
+    solved = false;
+    maze.style.setProperty("--columns", 2 * puzzle.width + 1);
+    maze.style.setProperty("--rows", 2 * puzzle.height + 1);
+    render();
+
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      url.search = new URLSearchParams(new FormData(form));
+      history.replaceState(null, "", url);
+    }
+  }
+
+  for (const input of [width, height]) {
+    if (url.searchParams.has(input.name)) {
+      input.value = url.searchParams.get(input.name);
+      if (!input.validity.valid) input.value = input.defaultValue;
+    }
+  }
+  const requestedDifficulty = url.searchParams.get("difficulty");
+  if (["easy", "medium", "hard"].includes(requestedDifficulty)) difficulty.value = requestedDifficulty;
+  seed.value = url.searchParams.get("seed") ?? "";
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    newMaze(event.submitter === random);
+  });
+  solve.addEventListener("click", () => {
+    solved = !solved;
+    render();
+  });
+  document.querySelector("#print").addEventListener("click", () => window.print());
+  newMaze(false);
+</script>
+</html>
